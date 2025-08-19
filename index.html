@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>money coujt thing</title>
+  <style>
+    body {
+      background: black;
+      color: white;
+      font-family: monospace;
+      white-space: pre-wrap;
+      padding: 20px;
+      outline: none;
+    }
+    .selected { background: white; color: black; }
+  </style>
+</head>
+<body tabindex="0">
+<pre id="screen"></pre>
+<script>
+const currencies = {
+  "penny": 0.01, "nickel": 0.05, "dime": 0.10, "quarter": 0.25,
+  "half dollar": 0.50, "dollar coin": 1.00, "1 dollar": 1.00,
+  "2 dollar": 2.00, "5 dollar": 5.00, "10 dollar": 10.00,
+  "20 dollar": 20.00, "50 dollar": 50.00, "100 dollar": 100.00
+};
+
+const screen = document.getElementById("screen");
+document.body.focus();
+
+let mode = "select"; 
+let cursor = 0;
+let selected = [];
+let keys = Object.keys(currencies);
+let wallet = {};
+let total = 0;
+let inputBuffer = "";
+
+function renderSelect() {
+  screen.textContent = "which currencies do you have?\n\n";
+  keys.forEach((name, i) => {
+    let mark = selected.includes(name) ? "[x]" : "[ ]";
+    let line = `${mark} ${name}`;
+    if (i === cursor) line = "▶ " + line; else line = "  " + line;
+    screen.textContent += line + "\n";
+  });
+  screen.textContent += "\n(use ↑/↓, space to toggle, enter to confirm)";
+}
+
+function renderInputPrompt(name) {
+  screen.textContent = `how many ${name} do you have?\n`;
+  screen.textContent += "(enter a number, or 0 if none)\n\n";
+  screen.textContent += "> " + inputBuffer;
+}
+
+function renderResults() {
+  screen.textContent = "your wallet:\n\n";
+  for (let [k,v] of Object.entries(wallet)) {
+    screen.textContent += `${k}: $${v.toFixed(2)}\n`;
+  }
+  screen.textContent += `\n\ntotal money: $${total.toFixed(2)}\n`;
+  screen.textContent += `\npress enter to exit..`;
+}
+
+renderSelect();
+
+let inputIndex = 0;
+let currentCurrency = null;
+
+document.body.addEventListener("keydown", (e) => {
+  if (mode === "select") {
+    if (e.key === "ArrowUp") {
+      cursor = (cursor - 1 + keys.length) % keys.length;
+      renderSelect();
+    }
+    if (e.key === "ArrowDown") {
+      cursor = (cursor + 1) % keys.length;
+      renderSelect();
+    }
+    if (e.key === " ") {
+      let cur = keys[cursor];
+      if (selected.includes(cur)) {
+        selected = selected.filter(x => x !== cur);
+      } else {
+        selected.push(cur);
+      }
+      renderSelect();
+    }
+    if (e.key === "Enter") {
+      if (selected.length === 0) {
+        screen.textContent += "\n\nno currencies selected. exiting.";
+        mode = "done";
+      } else {
+        inputIndex = 0;
+        currentCurrency = selected[inputIndex];
+        mode = "input";
+        inputBuffer = "";
+        renderInputPrompt(currentCurrency);
+      }
+    }
+  } else if (mode === "input") {
+    if (e.key === "Enter") {
+      let num = parseFloat(inputBuffer.trim());
+      if (isNaN(num) || num < 0) {
+        screen.textContent += "\ninvalid number, try again.\n";
+        inputBuffer = "";
+      } else {
+        let amount = num * currencies[currentCurrency];
+        wallet[currentCurrency] = amount;
+        total += amount;
+        inputIndex++;
+        if (inputIndex < selected.length) {
+          currentCurrency = selected[inputIndex];
+          inputBuffer = "";
+          renderInputPrompt(currentCurrency);
+        } else {
+          mode = "done";
+          renderResults();
+        }
+      }
+    } else if (e.key === "Backspace") {
+      inputBuffer = inputBuffer.slice(0,-1);
+      renderInputPrompt(currentCurrency);
+    } else if (/^[0-9.]$/.test(e.key)) {
+      inputBuffer += e.key;
+      renderInputPrompt(currentCurrency);
+    }
+  } else if (mode === "done") {
+    if (e.key === "Enter") {
+      screen.textContent = "exited.";
+    }
+  }
+});
+</script>
+</body>
+</html>
