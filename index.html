@@ -68,6 +68,9 @@ let inputIndex = 0;
 let currentCurrency = null;
 
 document.body.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && ["c","v","x","a"].includes(e.key.toLowerCase())) {
+    return;
+  }
   if (mode === "select") {
     if (e.key === "ArrowUp") {
       cursor = (cursor - 1 + keys.length) % keys.length;
